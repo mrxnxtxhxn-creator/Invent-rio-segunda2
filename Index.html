@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scanner de Pacotes</title>
+    <script src="https://unpkg.com/html5-qrcode/minified/html5-qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            color: #333;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+            padding: 30px;
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        
+        .subtitle {
+            color: #7f8c8d;
+            margin-bottom: 25px;
+            font-size: 16px;
+        }
+        
+        #reader {
+            width: 100%;
+            margin: 20px auto;
+            position: relative;
+            overflow: hidden;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            min-height: 300px;
+            background: #f8f9fa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+        
+        #reader video {
+            width: 100%;
+            border-radius: 10px;
+        }
+        
+        .scanner-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            border: 2px solid rgba(255, 255, 255, 0.7);
+            border-radius: 10px;
+            box-shadow: 0 0 0 2000px rgba(0, 0, 0, 0.3);
+        }
+        
+        .scanner-line {
+            position: absolute;
+            height: 2px;
+            width: 100%;
+            background: #4CAF50;
+            box-shadow: 0 0 10px #4CAF50;
+            animation: scan 2s infinite linear;
+            top: 20%;
+        }
+        
+        @keyframes scan {
+            0% { top: 20%; }
+            50% { top: 80%; }
+            100% { top: 20%; }
+        }
+        
+        .camera-status {
+            margin: 15px 0;
+            font-size: 14px;
+            color: #666;
+            min-height: 20px;
+        }
+        
+        #resultado {
+            margin-top: 20px;
+            font-size: 18px;
+            font-weight: bold;
+            padding: 15px;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        
+        .aguardando {
+            background: #FF9800;
+            color: white;
+        }
+        
+        .ok {
+            background: #4CAF50;
+            color: white;
+            animation: pulse 1s;
+        }
+        
+        .erro {
+            background: #F44336;
+            color: white;
+        }
+        
+        .camera-error {
+            background: #757575;
+            color: white;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .button {
+            background: #2196F3;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 50px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .button:hover {
+            background: #1976D2;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
+        }
+        
+        .button:active {
+            transform: translateY(0);
+        }
+        
+        .button.stop {
+            background: #F44336;
+        }
+        
+        .button.stop:hover {
+            background: #D32F2F;
+        }
+        
+        .button.switch {
+            background: #FF9800;
+        }
+        
+        .button.switch:hover {
+            background: #F57C00;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .icon {
+            font-size: 18px;
+        }
+        
+        .instructions {
+            margin-top: 25px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            text-align: left;
+            font-size: 14px;
+        }
+        
+        .instructions h3 {
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+        
+        .instructions ul {
+            padding-left: 20px;
+        }
+        
+        .instructions li {
+            margin-bottom: 8px;
+        }
+        
+        .error-details {
+            margin-top: 10px;
+            padding: 10px;
+            background: #ffebee;
+            border-radius: 5px;
+            font-size: 12px;
+            color: #c62828;
+            text-align: left;
+            display: none;
+        }
+        
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            .controls {
+                flex-direction: column;
+            }
+            
+            .button {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Scanner de Pacotes</h1>
+        <p class="subtitle">Aponte a câmera para o código de barras do pacote</p>
+        
+        <div id="reader">
+            <div class="scanner-overlay"></div>
+            <div class="scanner-line"></div>
+            <div style="text-align: center; padding: 20px; color: #666; z-index: 1;">
+                <div style="font-size: 48px; margin-bottom: 10px;">📷</div>
+                <div>Iniciando câmera...</div>
+            </div>
+        </div>
+        
+        <div class="camera-status" id="cameraStatus">Preparando câmera...</div>
+        
+        <div id="resultado" class="aguardando">Aguardando leitura...</div>
+        
+        <div class="error-details" id="errorDetails"></div>
+        
+        <div class="controls">
+            <button id="switchCamera" class="button switch">
+                <span class="icon">🔄</span> Trocar Câmera
+            </button>
+            <button id="restartScanner" class="button">
+                <span class="icon">🔄</span> Reiniciar Scanner
+            </button>
+            <button id="stopScanner" class="button stop">
+                <span class="icon">⏹️</span> Parar Scanner
+            </button>
+        </div>
+        
+        <div class="instructions">
+            <h3>Instruções:</h3>
+            <ul>
+                <li>Permita o acesso à câmera quando solicitado</li>
+                <li>Posicione o código de barras dentro da área de leitura</li>
+                <li>Mantenha o dispositivo estável para uma leitura precisa</li>
+                <li>Use o botão "Trocar Câmera" se a câmera errada estiver sendo usada</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // IDs válidos para teste
+        const idsValidos = [
+            "45521630151",
+            "455277442396",
+            "45527911927",
+            "45528191622",
+            "45528811304",
+            "45528961246",
+            "45529519903",
+            "45529519921",
+            "45529909862",
+            "45530728317",
+            "45530892544",
+            "45531849631",
+            "45533653636",
+            "45534947657"
+        ];
+
+        // Elementos da interface
+        const resultadoDiv = document.getElementById("resultado");
+        const cameraStatus = document.getElementById("cameraStatus");
+        const errorDetails = document.getElementById("errorDetails");
+        
+        // Variáveis de controle
+        let html5QrCode = null;
+        let currentCameraId = null;
+        let isBackCamera = true;
+        let isScanning = false;
+
+        // Função para emitir um som de confirmação
+        function playBeepSound() {
+            try {
+                const context = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = context.createOscillator();
+                const gainNode = context.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(context.destination);
+                
+                oscillator.frequency.value = 800;
+                gainNode.gain.value = 0.3;
+                
+                oscillator.start();
+                oscillator.stop(context.currentTime + 0.2);
+            } catch (error) {
+                console.log("Não foi possível reproduzir o som: ", error);
+            }
+        }
+
+        // Função para verificar se o código é válido
+        function verificarCodigo(decodedText) {
+            if (idsValidos.includes(decodedText)) {
+                resultadoDiv.innerHTML = "✅ <strong>Pacote encontrado:</strong> " + decodedText;
+                resultadoDiv.className = "ok";
+                playBeepSound();
+            } else {
+                resultadoDiv.innerHTML = "❌ <strong>Não encontrado:</strong> " + decodedText;
+                resultadoDiv.className = "erro";
+            }
+            
+            // Reiniciar o scanner após 2 segundos
+            setTimeout(() => {
+                if (isScanning) {
+                    resultadoDiv.innerHTML = "Aguardando próxima leitura...";
+                    resultadoDiv.className = "aguardando";
+                }
+            }, 2000);
+        }
+
+        // Função para obter a lista de câmeras
+        async function getCameraList() {
+            try {
+                const devices = await Html5Qrcode.getCameras();
+                if (!devices || devices.length === 0) {
+                    throw new Error("Nenhuma câmera encontrada no dispositivo.");
+                }
+                return devices;
+            } catch (error) {
+                console.error("Erro ao obter lista de câmeras: ", error);
+                throw error;
+            }
+        }
+
+        // Função para identificar a câmera traseira
+        function findBackCamera(devices) {
+            // Procurar por indicadores de câmera traseira
+            const backCameraIndicators = ['back', 'rear', 'environment', '1', 'traseira', 'trás'];
+            
+            for (let device of devices) {
+                const label = device.label.toLowerCase();
+                if (backCameraIndicators.some(indicator => label.includes(indicator))) {
+                    return device;
+                }
+            }
+            
+            // Se não encontrou, usar a primeira câmera
+            return devices.length > 0 ? devices[0] : null;
+        }
+
+        // Função para iniciar o scanner
+        async function startScanner() {
+            // Verificar se já está escaneando
+            if (isScanning) {
+                return;
+            }
+            
+            try {
+                cameraStatus.textContent = "Buscando câmeras disponíveis...";
+                errorDetails.style.display = "none";
+                
+                // Obter lista de câmeras
+                const cameras = await getCameraList();
+                
+                // Encontrar a câmera apropriada
+                const selectedCamera = isBackCamera ? 
+                    findBackCamera(cameras) : 
+                    cameras.find(cam => cam !== findBackCamera(cameras)) || cameras[0];
+                
+                if (!selectedCamera) {
+                    throw new Error("Não foi possível selecionar uma câmera.");
+                }
+                
+                currentCameraId = selectedCamera.id;
+                cameraStatus.textContent = `Iniciando câmera: ${selectedCamera.label || 'Câmera desconhecida'}`;
+                
+                // Configurações do scanner
+                const config = {
+                    fps: 10,
+                    qrbox: { width: 250, height: 150 },
+                    aspectRatio: 1.0,
+                    disableFlip: false
+                };
+                
+                // Criar instância do scanner se não existir
+                if (!html5QrCode) {
+                    html5QrCode = new Html5Qrcode("reader");
+                }
+                
+                // Iniciar o scanner
+                await html5QrCode.start(
+                    currentCameraId,
+                    config,
+                    (decodedText) => {
+                        cameraStatus.textContent = "Código detectado! Verificando...";
+                        verificarCodigo(decodedText);
+                    },
+                    (errorMessage) => {
+                        // Ignorar erros de decodificação contínuos
+                        console.log("Erro de decodificação: ", errorMessage);
+                    }
+                );
+                
+                isScanning = true;
+                cameraStatus.textContent = `Scanner ativo - ${selectedCamera.label || 'Câmera'}`;
+                resultadoDiv.textContent = "Aguardando leitura...";
+                resultadoDiv.className = "aguardando";
+                
+            } catch (error) {
+                console.error("Erro ao iniciar o scanner: ", error);
+                cameraStatus.textContent = "Erro ao iniciar a câmera";
+                resultadoDiv.textContent = "Falha ao acessar a câmera";
+                resultadoDiv.className = "camera-error";
+                
+                // Mostrar detalhes do erro
+                errorDetails.textContent = `Detalhes do erro: ${error.message || error}`;
+                errorDetails.style.display = "block";
+                
+                isScanning = false;
+            }
+        }
+
+        // Função para parar o scanner
+        async function stopScanner() {
+            if (html5QrCode && isScanning) {
+                try {
+                    await html5QrCode.stop();
+                    isScanning = false;
+                    cameraStatus.textContent = "Scanner parado";
+                    resultadoDiv.textContent = "Scanner parado - clique em Reiniciar";
+                    resultadoDiv.className = "aguardando";
+                } catch (error) {
+                    console.error("Erro ao parar o scanner: ", error);
+                }
+            }
+        }
+
+        // Função para trocar de câmera
+        async function switchCamera() {
+            await stopScanner();
+            isBackCamera = !isBackCamera;
+            
+            // Pequeno delay para garantir que a câmera anterior foi liberada
+            setTimeout(() => {
+                startScanner();
+            }, 500);
+        }
+
+        // Event listeners para os botões
+        document.getElementById('switchCamera').addEventListener('click', switchCamera);
+        document.getElementById('restartScanner').addEventListener('click', startScanner);
+        document.getElementById('stopScanner').addEventListener('click', stopScanner);
+
+        // Iniciar o scanner quando a página carregar
+        document.addEventListener('DOMContentLoaded', function() {
+            // Pequeno delay para garantir que o DOM esteja completamente carregado
+            setTimeout(startScanner, 500);
+        });
+
+        // Verificar se estamos em um ambiente seguro (HTTPS ou localhost)
+        if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+            console.warn('A câmera pode não funcionar em ambientes não seguros (HTTP). Use HTTPS ou localhost.');
+        }
+    </script>
+</body>
+</html>
